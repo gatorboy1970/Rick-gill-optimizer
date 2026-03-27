@@ -1,0 +1,75 @@
+{
+  "theme": "dark",
+  "archetype": "2 (Performance Pro)",
+  "colors": {
+    "background": "#09090b",
+    "surface": "#18181b",
+    "surface_hover": "#27272a",
+    "border": "#27272a",
+    "primary": "#53d337",
+    "primary_hover": "#45bf2c",
+    "text_main": "#ffffff",
+    "text_muted": "#a1a1aa",
+    "accent_positive": "#53d337",
+    "accent_negative": "#ef4444",
+    "accent_warning": "#eab308"
+  },
+  "typography": {
+    "heading_font": "Chivo",
+    "body_font": "Manrope",
+    "mono_font": "IBM Plex Mono",
+    "h1": "text-3xl sm:text-4xl font-black tracking-tight uppercase",
+    "h2": "text-xl sm:text-2xl font-bold tracking-tight",
+    "h3": "text-lg sm:text-xl font-bold tracking-tight",
+    "body": "text-sm",
+    "small_label": "text-xs font-bold tracking-[0.1em] uppercase text-zinc-400"
+  },
+  "spacing_and_layout": {
+    "grid_strategy": "Control Room Grid (Dense, functional, max width)",
+    "container_padding": "p-4 sm:p-6",
+    "gap_tight": "gap-2",
+    "gap_standard": "gap-4",
+    "border_radius": "rounded-sm"
+  },
+  "surface_styles": {
+    "dashboard_cards": "bg-zinc-900 border border-zinc-800 shadow-sm",
+    "header": "border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-xl",
+    "input_fields": "bg-zinc-950 border border-zinc-800 text-white focus:ring-1 focus:ring-[#53d337]",
+    "table_header": "bg-zinc-950 border-b border-zinc-800 text-xs uppercase tracking-wider text-zinc-400"
+  },
+  "components": {
+    "player_table": "Dense rows, tabular numbers (IBM Plex Mono) for stats, positive/negative leverage color coding. Left-align text, right-align numbers.",
+    "optimizer_controls": "Sliders for exposure settings, toggle switches for stacking rules. Minimal padding.",
+    "badges": "Flat background with 1px solid border matching the text color (e.g. text-[#53d337] border-[#53d337]/30 bg-[#53d337]/10)."
+  },
+  "motion": {
+    "hover": "transition-colors duration-150 ease-in-out",
+    "active": "active:scale-[0.98]",
+    "table_row": "hover:bg-zinc-800/50"
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "Sharp, 1.5px stroke width, scale appropriately with text"
+  },
+  "media": {
+    "images": [
+      {
+        "url": "https://images.pexels.com/photos/269948/pexels-photo-269948.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "category": "hero_background",
+        "description": "Baseball stadium at night to be used as a heavily faded background for the header or top section to give atmospheric context."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Build a highly functional, dense data dashboard with a dark theme.",
+    "Do NOT use 'Inter' for headings. Use 'Chivo' for headings, 'Manrope' for body text, and 'IBM Plex Mono' for all stats, numbers, and tables to ensure perfect alignment.",
+    "The layout must utilize a dense 'Control Room' grid layout. Make use of standard Shadcn components like Table, Slider, Switch, Tabs, but customize their radius to 'rounded-sm' and use the custom #53d337 color for active/primary states.",
+    "Include a simulated DraftKings salary cap ($50,000) tracker that updates as players are 'locked'.",
+    "The main view should have a large Player Pool table on the left (spanning multiple columns) and Lineup Builder / Optimizer Controls on the right.",
+    "Ensure all interactive elements have data-testid attributes.",
+    "Implement a realistic mock data set for MLB players (Names, Positions, Salaries, FPPG Projections, Ownership %, Leverage).",
+    "Do NOT use generic large card padding for the main tables—keep them tight and border-collapsed where possible.",
+    "For the header section, use the provided stadium image but cover it with a `bg-zinc-950/80` and `backdrop-blur-sm` overlay to keep text highly legible while providing a subtle athletic atmosphere.",
+    "Incorporate the required features into the UI: Team Stacking & Correlation Builder, Ownership Leverage Calculator, Multi-Lineup Generator (20+ unique lineups button), Monte Carlo Simulation Results tab, and Exposure Controls."
+  ]
+}
