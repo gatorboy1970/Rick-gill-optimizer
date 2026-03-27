@@ -1,0 +1,60 @@
+import { RefreshCw, Zap, Database } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+export default function Header({ source, playerCount, onRefresh, loading }) {
+  return (
+    <header
+      className="relative border-b border-zinc-800 overflow-hidden"
+      data-testid="header"
+    >
+      {/* Stadium Background */}
+      <div
+        className="absolute inset-0 bg-cover bg-center opacity-[0.07]"
+        style={{
+          backgroundImage:
+            "url('https://images.pexels.com/photos/269948/pexels-photo-269948.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940')",
+        }}
+      />
+      <div className="absolute inset-0 bg-zinc-950/80 backdrop-blur-sm" />
+
+      <div className="relative z-10 px-4 sm:px-6 py-4 flex items-center justify-between max-w-[1920px] mx-auto">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-sm bg-[#53d337]/10 border border-[#53d337]/30 flex items-center justify-center">
+            <Zap className="w-5 h-5 text-[#53d337]" />
+          </div>
+          <div>
+            <h1 className="font-heading text-xl sm:text-2xl font-black tracking-tight uppercase text-white">
+              DFS Optimizer
+            </h1>
+            <p className="text-xs text-zinc-400 font-body">
+              DraftKings MLB &middot; Tournament Mode
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Badge
+            data-testid="data-source-badge"
+            variant="outline"
+            className="text-xs font-mono border-zinc-700 text-zinc-400 rounded-sm hidden sm:flex"
+          >
+            <Database className="w-3 h-3 mr-1" />
+            {source === "mlb_api" ? "LIVE" : "MOCK"} &middot; {playerCount} players
+          </Badge>
+          <Button
+            data-testid="refresh-btn"
+            variant="outline"
+            size="sm"
+            onClick={onRefresh}
+            disabled={loading}
+            className="rounded-sm border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors duration-150"
+          >
+            <RefreshCw className={`w-4 h-4 mr-1 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}
