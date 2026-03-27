@@ -697,8 +697,11 @@ async def optimize_lineups(settings: OptimizerSettings):
         settings_dict = settings.model_dump()
         lineups = generate_multiple_lineups(players, settings_dict)
         
+        is_single_entry = settings_dict.get('num_lineups', 20) == 1
+        sim_iterations = 10000 if is_single_entry else 5000
+        
         for lineup in lineups:
-            sim_result = monte_carlo_simulate(lineup, num_sims=5000)
+            sim_result = monte_carlo_simulate(lineup, num_sims=sim_iterations)
             lineup['simulation'] = sim_result
         
         lineups.sort(key=lambda x: x.get('simulation', {}).get('roi', 0), reverse=True)

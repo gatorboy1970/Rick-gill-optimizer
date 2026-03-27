@@ -12,8 +12,25 @@ import { Zap, Loader2, TrendingUp, Shield, Target, Layers, Info, Crown, Flame, C
 
 // ─── Pro Presets Based on Top 1% GPP Research ───
 const PRESETS = {
+  se_gpp: {
+    label: "SE GPP",
+    icon: CircleDot,
+    desc: "Single-entry GPP. Balanced chalk + 1-2 contrarian pivots. 4-man stack. The sharpest single lineup.",
+    settings: {
+      num_lineups: 1,
+      max_exposure: 1.0,
+      min_salary: 49500,
+      max_salary: 50000,
+      stack_size: 4,
+      min_unique: 1,
+      correlation_boost: 1.10,
+      ownership_ceiling: 30.0,
+      leverage_weight: 0.3,
+      use_ceiling: true,
+    },
+  },
   gpp_aggressive: {
-    label: "GPP Aggressive",
+    label: "GPP 20-Max",
     icon: Flame,
     desc: "Max leverage, 5-man stacks, high ceiling. For large-field GPPs (150K+).",
     settings: {
@@ -32,7 +49,7 @@ const PRESETS = {
   gpp_balanced: {
     label: "GPP Balanced",
     icon: Crown,
-    desc: "4-5 man stacks, moderate leverage. Best for 20-max and mid-size GPPs.",
+    desc: "4-5 man stacks, moderate leverage. Best for 3-max and mid-size GPPs.",
     settings: {
       num_lineups: 20,
       max_exposure: 0.45,
@@ -47,19 +64,19 @@ const PRESETS = {
     },
   },
   cash_safe: {
-    label: "Cash / SE",
+    label: "Cash",
     icon: Shield,
-    desc: "High floor, best projections. For single-entry, cash, or 3-max.",
+    desc: "High floor, best projections. For 50/50, double-ups, and cash games.",
     settings: {
-      num_lineups: 5,
+      num_lineups: 3,
       max_exposure: 0.80,
       min_salary: 49500,
       max_salary: 50000,
-      stack_size: 4,
+      stack_size: 3,
       min_unique: 2,
       correlation_boost: 1.0,
-      ownership_ceiling: 40.0,
-      leverage_weight: 0.1,
+      ownership_ceiling: 50.0,
+      leverage_weight: 0.0,
       use_ceiling: false,
     },
   },
@@ -106,7 +123,7 @@ export default function OptimizerControls({
             <Label className="text-[10px] font-mono uppercase tracking-[0.1em] text-zinc-500">
               Strategy Preset
             </Label>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {Object.entries(PRESETS).map(([key, preset]) => {
                 const Icon = preset.icon;
                 const isActive = activePreset === key;
@@ -270,12 +287,21 @@ export default function OptimizerControls({
             data-testid="optimize-btn"
             onClick={onOptimize}
             disabled={optimizing}
-            className="w-full h-11 bg-[#53d337] hover:bg-[#45bf2c] text-black font-heading font-bold text-sm uppercase tracking-wider rounded-sm transition-colors duration-150 active:scale-[0.98]"
+            className={`w-full h-11 font-heading font-bold text-sm uppercase tracking-wider rounded-sm transition-colors duration-150 active:scale-[0.98] ${
+              activePreset === "se_gpp"
+                ? "bg-amber-500 hover:bg-amber-400 text-black"
+                : "bg-[#53d337] hover:bg-[#45bf2c] text-black"
+            }`}
           >
             {optimizing ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Optimizing...
+                {activePreset === "se_gpp" ? "Building Best Lineup..." : "Optimizing..."}
+              </>
+            ) : activePreset === "se_gpp" ? (
+              <>
+                <CircleDot className="w-4 h-4 mr-2" />
+                Build My Best Lineup
               </>
             ) : (
               <>

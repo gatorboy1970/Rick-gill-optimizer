@@ -1,0 +1,45 @@
+{
+  "summary": "Completed comprehensive testing of Baseball DFS Optimizer new features - SE GPP mode, preset functionality, and SingleEntryLineup component. All core features working correctly with minor UI interaction issues.",
+  "backend_issues": {
+    "critical_bugs": [],
+    "flaky_endpoints": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "SingleEntryLineup CSV export button",
+        "issue": "CSV export button has overlay interception preventing clicks in some cases",
+        "selector": "[data-testid='se-export-btn']",
+        "fix_priority": "LOW"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "POST /api/optimize with SE GPP settings (num_lineups=1, stack_size=4, leverage_weight=0.3, ownership_ceiling=30) generates exactly 1 lineup with 10 players, valid salary ($49500-$50000), position constraints met (2P,1C,1-1B,1-2B,1-3B,1-SS,3-OF), 4+ man team stack enforced, 10K Monte Carlo simulation included",
+    "POST /api/optimize with GPP 20-Max settings (num_lineups=20, stack_size=5) generates 20 lineups with 5-man stacks",
+    "Frontend has 4 preset buttons: se_gpp, gpp_aggressive, gpp_balanced, cash_safe - all present and functional",
+    "SE GPP preset changes button text to 'Build My Best Lineup' and sets lineups slider to 1",
+    "GPP 20-Max preset changes settings correctly and shows 'Generate 20 Lineups' button text",
+    "When 1 lineup is generated, Lineups tab shows 'Best Lineup' text",
+    "SingleEntryLineup component renders with header, key stats (projection/ceiling/salary/ownership), Monte Carlo results, Stack Breakdown (primary/secondary/one-offs), Ownership Profile (chalk/mid/contrarian buckets), full player table grouped by team",
+    "Copy button in single entry lineup view exists and is clickable",
+    "When 20 lineups generated, shows GeneratedLineups component with expandable lineup cards",
+    "CSV export buttons exist in both single and multiple lineup views",
+    "Stack size validation works for range 3-6",
+    "Monte Carlo simulation returns reasonable values (win%, top10%, cash%, avg_score, max_score, ROI)",
+    "Ownership ceiling constraint is properly enforced",
+    "Backend API endpoints return correct status codes and data structures"
+  ],
+  "test_report_links": ["/app/new_features_backend_test.py", "/app/backend_test.py"],
+  "success_percentage": {
+    "backend": "100%",
+    "frontend": "95%", 
+    "integration": "100%"
+  },
+  "updated_files": ["/app/new_features_backend_test.py"],
+  "action_item_for_main_agent": "",
+  "should_call_test_agent_after_fix": "false",
+  "should_main_agent_test_itself": "true"
+}

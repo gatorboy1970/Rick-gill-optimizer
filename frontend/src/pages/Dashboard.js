@@ -5,6 +5,7 @@ import PlayerPool from "@/components/PlayerPool";
 import LineupBuilder from "@/components/LineupBuilder";
 import OptimizerControls from "@/components/OptimizerControls";
 import GeneratedLineups from "@/components/GeneratedLineups";
+import SingleEntryLineup from "@/components/SingleEntryLineup";
 import ExposurePanel from "@/components/ExposurePanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2 } from "lucide-react";
@@ -147,7 +148,7 @@ export default function Dashboard() {
                   data-testid="tab-lineups"
                   className="rounded-sm data-[state=active]:bg-[#53d337]/10 data-[state=active]:text-[#53d337] text-zinc-400 font-body text-sm"
                 >
-                  Lineups ({generatedLineups.length})
+                  {generatedLineups.length === 1 ? "Best Lineup" : `Lineups (${generatedLineups.length})`}
                 </TabsTrigger>
                 <TabsTrigger
                   value="exposure"
@@ -176,7 +177,11 @@ export default function Dashboard() {
               </TabsContent>
 
               <TabsContent value="lineups" className="mt-4">
-                <GeneratedLineups lineups={generatedLineups} />
+                {generatedLineups.length === 1 ? (
+                  <SingleEntryLineup lineup={generatedLineups[0]} />
+                ) : (
+                  <GeneratedLineups lineups={generatedLineups} />
+                )}
               </TabsContent>
 
               <TabsContent value="exposure" className="mt-4">
