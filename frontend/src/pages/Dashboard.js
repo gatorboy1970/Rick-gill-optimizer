@@ -109,6 +109,16 @@ export default function Dashboard() {
 
   const lockedCount = lockedPlayers.length;
 
+  const handleCSVUpload = useCallback((uploadedPlayers, uploadSource) => {
+    setPlayers(uploadedPlayers);
+    setSource(uploadSource);
+    setLockedPlayers([]);
+    setExcludedPlayers([]);
+    setGeneratedLineups([]);
+    setExposure({});
+    setActiveTab("pool");
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#09090b]" data-testid="dashboard">
       <Header
@@ -116,6 +126,7 @@ export default function Dashboard() {
         playerCount={players.length}
         onRefresh={handleRefresh}
         loading={loading}
+        onCSVUpload={handleCSVUpload}
       />
 
       <main className="p-4 sm:p-6 max-w-[1920px] mx-auto">

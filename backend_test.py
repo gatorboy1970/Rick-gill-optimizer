@@ -219,6 +219,224 @@ class DFSAPITester:
             self.log_test("GET /api/exposure returns exposure data", False, str(e))
             return False
 
+    def test_csv_upload_valid(self):
+        """Test POST /api/upload-csv with valid DraftKings CSV"""
+        try:
+            # Use the test CSV file
+            csv_content = """Position,Name + ID,Name,ID,Roster Position,Salary,Game Info,TeamAbbrev,AvgPointsPerGame
+SP,Gerrit Cole (10001),Gerrit Cole,10001,SP,10800,NYY@BOS 07:10PM ET,NYY,18.5
+C,Will Smith (10003),Will Smith,10003,C,4500,LAD@SF 10:15PM ET,LAD,7.8
+1B,Freddie Freeman (10004),Freddie Freeman,10004,1B,5800,LAD@SF 10:15PM ET,LAD,10.3
+2B,Jose Altuve (10005),Jose Altuve,10005,2B,5200,HOU@TEX 08:05PM ET,HOU,9.1
+3B,Manny Machado (10006),Manny Machado,10006,3B,4800,SD@ARI 09:40PM ET,SD,8.4
+SS,Trea Turner (10007),Trea Turner,10007,SS,5400,PHI@ATL 07:20PM ET,PHI,9.6
+OF,Aaron Judge (10008),Aaron Judge,10008,OF,6200,NYY@BOS 07:10PM ET,NYY,11.5
+OF,Mookie Betts (10009),Mookie Betts,10009,OF,5900,LAD@SF 10:15PM ET,LAD,10.8
+OF,Kyle Tucker (10010),Kyle Tucker,10010,OF,5100,HOU@TEX 08:05PM ET,HOU,9.3"""
+
+            files = {'file': ('test_dk.csv', csv_content, 'text/csv')}
+            response = requests.post(f"{self.api_url}/upload-csv", files=files, timeout=15)
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                players = data.get('players', [])
+                source = data.get('source', 'unknown')
+                count = data.get('count', 0)
+                columns_detected = data.get('columns_detected', [])
+                columns_mapped = data.get('columns_mapped', {})
+                
+                details += f", Players: {count}, Source: {source}"
+                details += f", Columns: {len(columns_detected)}"
+                
+                # Validate CSV parsing
+                if count != 9:
+                    success = False
+                    details += f", Expected 9 players, got {count}"
+                
+                if source != "draftkings_csv":
+                    success = False
+                    details += f", Expected source 'draftkings_csv', got '{source}'"
+                
+                # Check position mapping (SP should become P)
+                sp_players = [p for p in players if p.get('name') == 'Gerrit Cole']
+                if sp_players and sp_players[0].get('position') != 'P':
+                    success = False
+                    details += f", SP not mapped to P for Gerrit Cole"
+                
+                # Check projection generation
+                if players:
+                    player = players[0]
+                    required_fields = ['ceiling', 'floor', 'stdev', 'leverage', 'value']
+                    missing = [f for f in required_fields if f not in player]
+                    if missing:
+                        success = False
+                        details += f", Missing generated fields: {missing}"
+            else:
+                try:
+                    error_data = response.json()
+                    details += f", Error: {error_data.get('detail', 'Unknown error')}"
+                except:
+                    details += f", Response: {response.text[:100]}"
+            
+            self.log_test("POST /api/upload-csv (valid)", success, details)
+            return success, response.json() if success else {}
+        except Exception as e:
+            self.log_test("POST /api/upload-csv (valid)", False, str(e))
+            return False, {}
+
+    def test_csv_upload_invalid(self):
+        """Test POST /api/upload-csv with invalid CSV"""
+        try:
+            # Invalid CSV content
+            csv_content = "invalid,csv,content\nno,valid,data"
+            
+            files = {'file': ('invalid.csv', csv_content, 'text/csv')}
+            response = requests.post(f"{self.api_url}/upload-csv", files=files, timeout=15)
+            
+            # Should return 400 error for invalid CSV
+            success = response.status_code == 400
+            details = f"Status: {response.status_code}"
+            
+            if response.status_code == 400:
+                try:
+                    error_data = response.json()
+                    details += f", Error: {error_data.get('detail', 'Unknown error')}"
+                except:
+                    details += ", Got expected 400 error"
+            else:
+                details += ", Expected 400 error for invalid CSV"
+            
+            self.log_test("POST /api/upload-csv (invalid)", success, details)
+            return success
+        except Exception as e:
+            self.log_test("POST /api/upload-csv (invalid)", False, str(e))
+            return False
+
+    def test_csv_upload_empty(self):
+        """Test POST /api/upload-csv with empty CSV"""
+        try:
+            csv_content = ""
+            
+            files = {'file': ('empty.csv', csv_content, 'text/csv')}
+            response = requests.post(f"{self.api_url}/upload-csv", files=files, timeout=15)
+            
+            # Should return 400 error for empty CSV
+            success = response.status_code == 400
+            details = f"Status: {response.status_code}"
+            
+            self.log_test("POST /api/upload-csv (empty)", success, details)
+            return success
+        except Exception as e:
+            self.log_test("POST /api/upload-csv (empty)", False, str(e))
+            return False
+
+    def test_players_after_csv_upload(self):
+        """Test that GET /api/players returns CSV players after upload"""
+        try:
+            # First upload CSV
+            csv_success, csv_data = self.test_csv_upload_valid()
+            if not csv_success:
+                self.log_test("GET /api/players after CSV", False, "CSV upload failed")
+                return False
+            
+            # Then get players
+            response = requests.get(f"{self.api_url}/players", timeout=15)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                players = data.get('players', [])
+                source = data.get('source', 'unknown')
+                
+                details += f", Players: {len(players)}, Source: {source}"
+                
+                # Should return CSV players with source 'draftkings_csv'
+                if source != "draftkings_csv":
+                    success = False
+                    details += f", Expected source 'draftkings_csv', got '{source}'"
+                
+                # Should have the uploaded players
+                csv_player_names = {p['name'] for p in csv_data.get('players', [])}
+                api_player_names = {p['name'] for p in players}
+                
+                if not csv_player_names.issubset(api_player_names):
+                    success = False
+                    missing = csv_player_names - api_player_names
+                    details += f", Missing CSV players: {missing}"
+            
+            self.log_test("GET /api/players after CSV", success, details)
+            return success
+        except Exception as e:
+            self.log_test("GET /api/players after CSV", False, str(e))
+            return False
+
+    def test_optimize_with_csv_players(self):
+        """Test POST /api/optimize works with CSV-uploaded players"""
+        try:
+            # First ensure CSV is uploaded
+            csv_success, _ = self.test_csv_upload_valid()
+            if not csv_success:
+                self.log_test("POST /api/optimize with CSV", False, "CSV upload failed")
+                return False
+            
+            # Test optimization
+            settings = {
+                "num_lineups": 5,
+                "max_exposure": 0.6,
+                "min_salary": 45000,
+                "max_salary": 50000,
+                "stack_size": 3,
+                "min_unique": 2,
+                "correlation_boost": 1.15,
+                "ownership_ceiling": 30.0,
+                "leverage_weight": 0.3,
+                "use_ceiling": True,
+                "locked_players": [],
+                "excluded_players": []
+            }
+            
+            response = requests.post(f"{self.api_url}/optimize", json=settings, timeout=30)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                lineups = data.get('lineups', [])
+                count = data.get('count', 0)
+                
+                details += f", Lineups: {count}"
+                
+                # Validate lineup structure
+                if lineups:
+                    lineup = lineups[0]
+                    required_fields = ['id', 'players', 'total_salary', 'projected_points']
+                    missing = [f for f in required_fields if f not in lineup]
+                    if missing:
+                        success = False
+                        details += f", Missing lineup fields: {missing}"
+                    
+                    # Check lineup has 10 players
+                    players_in_lineup = lineup.get('players', [])
+                    if len(players_in_lineup) != 10:
+                        success = False
+                        details += f", Expected 10 players, got {len(players_in_lineup)}"
+            else:
+                try:
+                    error_data = response.json()
+                    details += f", Error: {error_data.get('detail', 'Unknown error')}"
+                except:
+                    details += f", Response: {response.text[:100]}"
+            
+            self.log_test("POST /api/optimize with CSV", success, details)
+            return success
+        except Exception as e:
+            self.log_test("POST /api/optimize with CSV", False, str(e))
+            return False
+
     def run_all_tests(self):
         """Run all backend API tests"""
         print("🏁 Starting Baseball DFS Optimizer Backend API Tests")
@@ -230,6 +448,14 @@ class DFSAPITester:
         
         # Test player data
         players_success, players_data = self.test_get_players()
+        
+        # Test CSV Upload Feature (NEW)
+        print("\n🔄 Testing CSV Upload Feature...")
+        self.test_csv_upload_valid()
+        self.test_csv_upload_invalid()
+        self.test_csv_upload_empty()
+        self.test_players_after_csv_upload()
+        self.test_optimize_with_csv_players()
         
         # Test optimization (core functionality)
         self.test_optimize_lineups()

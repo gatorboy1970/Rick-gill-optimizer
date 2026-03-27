@@ -20,6 +20,14 @@ export const simulateLineup = (lineup) =>
 export const refreshPlayers = () =>
   api.post("/refresh-players").then((r) => r.data);
 
+export const uploadCSV = (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  return api.post("/upload-csv", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  }).then((r) => r.data);
+};
+
 export const getExposure = () =>
   api.get("/exposure").then((r) => r.data);
 

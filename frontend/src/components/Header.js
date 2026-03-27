@@ -1,8 +1,9 @@
 import { RefreshCw, Zap, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import CSVUpload from "@/components/CSVUpload";
 
-export default function Header({ source, playerCount, onRefresh, loading }) {
+export default function Header({ source, playerCount, onRefresh, loading, onCSVUpload }) {
   return (
     <header
       className="relative border-b border-zinc-800 overflow-hidden"
@@ -37,11 +38,16 @@ export default function Header({ source, playerCount, onRefresh, loading }) {
           <Badge
             data-testid="data-source-badge"
             variant="outline"
-            className="text-xs font-mono border-zinc-700 text-zinc-400 rounded-sm hidden sm:flex"
+            className={`text-xs font-mono rounded-sm hidden sm:flex ${
+              source === "draftkings_csv"
+                ? "border-[#53d337]/30 text-[#53d337]"
+                : "border-zinc-700 text-zinc-400"
+            }`}
           >
             <Database className="w-3 h-3 mr-1" />
-            {source === "mlb_api" ? "LIVE" : "MOCK"} &middot; {playerCount} players
+            {source === "mlb_api" ? "LIVE" : source === "draftkings_csv" ? "DK CSV" : "MOCK"} &middot; {playerCount} players
           </Badge>
+          <CSVUpload onUploadSuccess={onCSVUpload} />
           <Button
             data-testid="refresh-btn"
             variant="outline"

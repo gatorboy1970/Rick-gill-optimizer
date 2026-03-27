@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Query, UploadFile, File
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -14,6 +14,8 @@ import numpy as np
 from scipy import stats as scipy_stats
 import random
 import math
+import csv
+import io
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -765,6 +767,211 @@ async def refresh_players():
     except Exception as e:
         logger.error(f"Refresh error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.post("/upload-csv")
+async def upload_dk_csv(file: UploadFile = File(...)):
+    """
+    Upload a DraftKings CSV player pool export.
+    DK CSV columns: Position, Name + ID, Name, ID, Roster Position, Salary, Game Info, TeamAbbrev, AvgPointsPerGame
+    Also handles variations like: Name,Position,Salary,TeamAbbrev,Game Info,AvgPointsPerGame
+    """
+    try:
+        content = await file.read()
+        text = content.decode('utf-8-sig')
+        reader = csv.DictReader(io.StringIO(text))
+        
+        fieldnames = [f.strip() for f in (reader.fieldnames or [])]
+        logger.info(f"CSV columns detected: {fieldnames}")
+        
+        # Map common DK column name variations
+        col_map = {}
+        for f in fieldnames:
+            fl = f.lower().strip()
+            if fl in ('name', 'player name', 'playername'):
+                col_map['name'] = f
+            elif fl in ('name + id', 'name+id'):
+                col_map['name_id'] = f
+            elif fl in ('id', 'player id', 'playerid', 'draftkings id'):
+                col_map['dk_id'] = f
+            elif fl in ('position', 'pos', 'roster position', 'rosterposition'):
+                if 'position' not in col_map:
+                    col_map['position'] = f
+            elif fl in ('roster position', 'rosterposition'):
+                col_map['roster_position'] = f
+            elif fl in ('salary', 'sal'):
+                col_map['salary'] = f
+            elif fl in ('game info', 'gameinfo', 'game', 'matchup'):
+                col_map['game_info'] = f
+            elif fl in ('teamabbrev', 'team', 'team abbrev', 'team abbreviation'):
+                col_map['team'] = f
+            elif fl in ('avgpointspergame', 'avg points per game', 'fppg', 'avgpts', 'projection', 'proj', 'fpts'):
+                col_map['fppg'] = f
+            elif fl in ('ownership', 'own%', 'own', 'projected ownership', 'pown'):
+                col_map['ownership'] = f
+        
+        logger.info(f"Column mapping: {col_map}")
+        
+        players = []
+        for row in reader:
+            try:
+                # Get player name
+                name = ''
+                if 'name' in col_map:
+                    name = row.get(col_map['name'], '').strip()
+                elif 'name_id' in col_map:
+                    raw = row.get(col_map['name_id'], '').strip()
+                    # DK format: "Clayton Kershaw (12345)"
+                    if '(' in raw:
+                        name = raw[:raw.rfind('(')].strip()
+                    else:
+                        name = raw
+                
+                if not name:
+                    continue
+                
+                # Get position
+                position = ''
+                if 'position' in col_map:
+                    position = row.get(col_map['position'], '').strip().upper()
+                elif 'roster_position' in col_map:
+                    position = row.get(col_map['roster_position'], '').strip().upper()
+                
+                # Map SP/RP to P for DK optimizer
+                if position in ('SP', 'RP', 'CL'):
+                    position = 'P'
+                elif position in ('LF', 'CF', 'RF', 'DH', 'UTIL'):
+                    if position == 'UTIL':
+                        position = 'OF'
+                    else:
+                        position = 'OF'
+                
+                if not position or position not in ('P', 'C', '1B', '2B', '3B', 'SS', 'OF'):
+                    continue
+                
+                # Get salary
+                salary_str = row.get(col_map.get('salary', ''), '0').strip()
+                salary_str = salary_str.replace('$', '').replace(',', '')
+                try:
+                    salary = int(float(salary_str))
+                except ValueError:
+                    salary = 3000
+                
+                if salary <= 0:
+                    continue
+                
+                # Get team
+                team = row.get(col_map.get('team', ''), 'UNK').strip()
+                
+                # Get game info
+                game_info = row.get(col_map.get('game_info', ''), '').strip()
+                
+                # Parse opponent from game info (format: "LAD@ATL 07:05PM ET" or "LAD vs ATL")
+                opponent = ''
+                if game_info:
+                    gi_clean = game_info.split(' ')[0] if ' ' in game_info else game_info
+                    teams_in_game = []
+                    if '@' in gi_clean:
+                        teams_in_game = gi_clean.split('@')
+                    elif 'vs' in gi_clean.lower():
+                        teams_in_game = gi_clean.lower().split('vs')
+                    
+                    if len(teams_in_game) == 2:
+                        t1, t2 = [t.strip().upper() for t in teams_in_game]
+                        opponent = t2 if t1 == team.upper() else t1
+                
+                # Get FPPG / projection
+                fppg_str = row.get(col_map.get('fppg', ''), '0').strip()
+                try:
+                    fppg = float(fppg_str) if fppg_str else 0
+                except ValueError:
+                    fppg = 0
+                
+                if fppg <= 0:
+                    # Generate reasonable default if no FPPG
+                    fppg = (salary / 1000) * 1.8 if position != 'P' else (salary / 1000) * 1.5
+                
+                # Get ownership if available
+                own_str = row.get(col_map.get('ownership', ''), '').strip()
+                own_str = own_str.replace('%', '')
+                try:
+                    ownership = float(own_str) if own_str else 0
+                except ValueError:
+                    ownership = 0
+                
+                # Get DK ID
+                dk_id = ''
+                if 'dk_id' in col_map:
+                    dk_id = row.get(col_map['dk_id'], '').strip()
+                
+                # Generate projections from FPPG
+                is_pitcher = position == 'P'
+                stdev = fppg * 0.35 if is_pitcher else fppg * 0.4
+                ceiling = fppg + (stdev * 2.2)
+                floor = max(0, fppg - (stdev * 1.5))
+                
+                if ownership <= 0:
+                    # Estimate ownership from salary
+                    if is_pitcher:
+                        ownership = max(0.5, min(35, (salary - 4000) / 300))
+                    else:
+                        ownership = max(0.5, min(30, (salary - 2000) / 300))
+                
+                leverage = compute_leverage(fppg, ownership, salary)
+                value = (fppg / salary) * 1000 if salary > 0 else 0
+                
+                players.append({
+                    "id": dk_id if dk_id else str(uuid.uuid4()),
+                    "name": name,
+                    "team": team,
+                    "position": position,
+                    "salary": salary,
+                    "projection": round(fppg, 2),
+                    "ceiling": round(ceiling, 2),
+                    "floor": round(floor, 2),
+                    "ownership": round(ownership, 1),
+                    "leverage": round(leverage, 3),
+                    "value": round(value, 2),
+                    "stdev": round(stdev, 2),
+                    "batting_order": None,
+                    "opponent": opponent,
+                    "game_info": game_info,
+                    "stats": None,
+                })
+            except Exception as row_err:
+                logger.warning(f"Skipping CSV row: {row_err}")
+                continue
+        
+        if not players:
+            raise HTTPException(status_code=400, detail="No valid players found in CSV. Check that your CSV has columns like: Position, Name, Salary, TeamAbbrev, AvgPointsPerGame")
+        
+        # Cache the uploaded players
+        await db.player_cache.update_one(
+            {"date": datetime.now(timezone.utc).strftime('%Y-%m-%d')},
+            {"$set": {
+                "date": datetime.now(timezone.utc).strftime('%Y-%m-%d'),
+                "players": players,
+                "source": "draftkings_csv",
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }},
+            upsert=True
+        )
+        
+        logger.info(f"Uploaded {len(players)} players from DraftKings CSV")
+        
+        return {
+            "players": players,
+            "source": "draftkings_csv",
+            "count": len(players),
+            "columns_detected": fieldnames,
+            "columns_mapped": {k: v for k, v in col_map.items()},
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"CSV upload error: {e}")
+        raise HTTPException(status_code=400, detail=f"Failed to parse CSV: {str(e)}")
 
 
 def compute_exposure(lineups):
