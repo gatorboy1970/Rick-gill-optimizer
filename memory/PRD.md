@@ -22,6 +22,10 @@ Build a baseball DFS optimizer using DraftKings scoring. Make it simple to use a
 
 ## What's Been Implemented (Feb 2026)
 - Full player pool dashboard with 90 mock MLB players
+- **DraftKings CSV Upload** - Import real contest player pools with drag & drop
+  - Auto-detects DK columns: Position, Name + ID, Name, ID, Salary, Game Info, TeamAbbrev, AvgPointsPerGame, Ownership
+  - Maps SP/RP to P, generates ceiling/floor/stdev from FPPG
+  - Estimates ownership from salary when not provided
 - DraftKings salary cap tracker with visual progress bar
 - Player lock/exclude functionality
 - Position filtering and search
