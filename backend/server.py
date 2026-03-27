@@ -349,6 +349,7 @@ def optimize_lineup(players, settings, existing_lineups=None):
     4. Correlation stacking bonuses
     5. GTO adjustments for contrarian builds
     6. Exposure limits across multiple lineups
+    7. Enforced team stacking (primary stack of N players)
     """
     from pulp import LpMaximize, LpProblem, LpVariable, lpSum, PULP_CBC_CMD
     
@@ -358,29 +359,57 @@ def optimize_lineup(players, settings, existing_lineups=None):
     prob = LpProblem("DFS_Optimizer", LpMaximize)
     player_vars = {p['id']: LpVariable(f"p_{p['id']}", cat='Binary') for p in players}
     
+    # Build objective: ceiling + leverage + GTO
     objective_terms = []
     for p in players:
         base_score = p['ceiling'] if settings.get('use_ceiling', True) else p['projection']
         
-        leverage_w = settings.get('leverage_weight', 0.3)
+        leverage_w = settings.get('leverage_weight', 0.5)
         gto_adj = game_theory_adjustment(p['ownership'])
         lev_bonus = p['leverage'] * leverage_w
         gto_bonus = gto_adj * 2
         
-        final_score = base_score + lev_bonus + gto_bonus
+        # Ownership penalty: penalize players above the ownership ceiling
+        own_cap = settings.get('ownership_ceiling', 25)
+        own_penalty = max(0, (p['ownership'] - own_cap) * 0.05) if p['ownership'] > own_cap else 0
+        
+        final_score = base_score + lev_bonus + gto_bonus - own_penalty
         objective_terms.append(final_score * player_vars[p['id']])
     
     prob += lpSum(objective_terms)
     
+    # Salary constraints
     prob += lpSum([p['salary'] * player_vars[p['id']] for p in players]) <= settings.get('max_salary', DK_SALARY_CAP)
     prob += lpSum([p['salary'] * player_vars[p['id']] for p in players]) >= settings.get('min_salary', 49000)
     
+    # Total roster size
     prob += lpSum([player_vars[p['id']] for p in players]) == DK_ROSTER_SIZE
     
+    # Position constraints
     for pos, count in DK_POSITIONS.items():
         eligible = [p for p in players if pos in p['position'].split('/')]
         prob += lpSum([player_vars[p['id']] for p in eligible]) >= count
     
+    # Stacking constraint: at least one team must have >= stack_size hitters
+    stack_size = settings.get('stack_size', 5)
+    teams = list(set(p['team'] for p in players if p['position'] != 'P'))
+    
+    if teams and stack_size >= 3:
+        # Binary variable: does team t have a stack?
+        team_has_stack = {t: LpVariable(f"stack_{t}", cat='Binary') for t in teams}
+        
+        for t in teams:
+            hitters_on_team = [p for p in players if p['team'] == t and p['position'] != 'P']
+            if hitters_on_team:
+                team_hitter_sum = lpSum([player_vars[p['id']] for p in hitters_on_team])
+                # If team_has_stack[t] == 1, then team_hitter_sum >= stack_size
+                # If team_has_stack[t] == 0, team_hitter_sum can be anything
+                prob += team_hitter_sum >= stack_size * team_has_stack[t]
+        
+        # At least one team must have a stack
+        prob += lpSum([team_has_stack[t] for t in teams]) >= 1
+    
+    # Lock/exclude constraints
     for pid in settings.get('locked_players', []):
         if pid in player_vars:
             prob += player_vars[pid] == 1
@@ -388,6 +417,7 @@ def optimize_lineup(players, settings, existing_lineups=None):
         if pid in player_vars:
             prob += player_vars[pid] == 0
     
+    # Uniqueness constraints vs existing lineups
     if existing_lineups:
         min_unique = settings.get('min_unique', 3)
         for existing in existing_lineups:
@@ -417,7 +447,7 @@ def optimize_lineup(players, settings, existing_lineups=None):
     for p in selected:
         if p['position'] != 'P':
             team_counts[p['team']] = team_counts.get(p['team'], 0) + 1
-    stack_info = ', '.join([f"{t} x{c}" for t, c in team_counts.items() if c >= 2]) or 'No Stack'
+    stack_info = ', '.join([f"{t} x{c}" for t, c in sorted(team_counts.items(), key=lambda x: x[1], reverse=True) if c >= 2]) or 'No Stack'
     
     unique_teams = len(set(p['team'] for p in selected))
     unique_score = unique_teams / DK_ROSTER_SIZE

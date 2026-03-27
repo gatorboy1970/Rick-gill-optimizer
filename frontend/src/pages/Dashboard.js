@@ -21,14 +21,14 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState("pool");
   const [settings, setSettings] = useState({
     num_lineups: 20,
-    max_exposure: 0.6,
+    max_exposure: 0.45,
     min_salary: 49000,
     max_salary: 50000,
-    stack_size: 4,
+    stack_size: 5,
     min_unique: 3,
     correlation_boost: 1.15,
-    ownership_ceiling: 30.0,
-    leverage_weight: 0.3,
+    ownership_ceiling: 25.0,
+    leverage_weight: 0.5,
     use_ceiling: true,
   });
 
