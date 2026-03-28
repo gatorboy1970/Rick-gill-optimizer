@@ -68,6 +68,9 @@ class PlayerProjection(BaseModel):
     leverage: float
     value: float
     stdev: float
+    hr_rate: float = 0.0
+    sb_rate: float = 0.0
+    k_rate: float = 0.0
     batting_order: Optional[int] = None
     opponent: Optional[str] = None
     game_info: Optional[str] = None
@@ -176,6 +179,9 @@ def generate_projections(players):
     """Generate realistic DFS projections using statistical modeling"""
     projected = []
     
+    # Realistic HR/SB/K profiles by player archetype
+    # HR rate = expected HRs per game, SB rate = expected SBs per game, K rate = expected Ks per game (pitchers)
+    
     for p in players:
         is_pitcher = p['position'] == 'P'
         
@@ -183,10 +189,30 @@ def generate_projections(players):
             base_salary = random.randint(6000, 12000)
             base_proj = random.gauss(14, 4)
             stdev = abs(random.gauss(5, 1.5))
+            # Pitcher K rate: elite = 9-12 K/game, average = 5-7
+            k_rate = round(max(3, random.gauss(7.5, 2.5)), 1)
+            hr_rate = 0.0
+            sb_rate = 0.0
         else:
             base_salary = random.randint(2500, 6500)
             base_proj = random.gauss(8, 3)
             stdev = abs(random.gauss(3, 1))
+            k_rate = 0.0
+            
+            # HR rate based on salary tier (power hitters cost more)
+            if base_salary >= 5500:
+                hr_rate = round(max(0, random.gauss(0.18, 0.06)), 2)  # 30+ HR pace
+            elif base_salary >= 4000:
+                hr_rate = round(max(0, random.gauss(0.12, 0.05)), 2)  # 20 HR pace
+            else:
+                hr_rate = round(max(0, random.gauss(0.06, 0.04)), 2)  # 10 HR pace
+            
+            # SB rate: speedsters tend to be cheaper, but some elite guys steal too
+            pos = p['position']
+            if pos in ('OF', 'SS', '2B'):
+                sb_rate = round(max(0, random.gauss(0.10, 0.08)), 2)
+            else:
+                sb_rate = round(max(0, random.gauss(0.03, 0.03)), 2)
         
         base_proj = max(2, base_proj)
         ceiling = base_proj + (stdev * 2.2)
@@ -210,6 +236,9 @@ def generate_projections(players):
             leverage=round(leverage, 3),
             value=round(value, 2),
             stdev=round(stdev, 2),
+            hr_rate=hr_rate,
+            sb_rate=sb_rate,
+            k_rate=k_rate,
             batting_order=random.randint(1, 9) if not is_pitcher else None,
             opponent=p.get('opponent', 'TBD'),
             game_info=p.get('game_info', ''),
@@ -953,6 +982,25 @@ async def upload_dk_csv(file: UploadFile = File(...)):
                 leverage = compute_leverage(fppg, ownership, salary)
                 value = (fppg / salary) * 1000 if salary > 0 else 0
                 
+                # Generate HR/SB/K rates based on position and salary
+                if is_pitcher:
+                    k_rate = round(max(3, (salary / 1000) * 0.8 + random.gauss(0, 1)), 1)
+                    hr_rate = 0.0
+                    sb_rate = 0.0
+                else:
+                    k_rate = 0.0
+                    if salary >= 5500:
+                        hr_rate = round(max(0, random.gauss(0.18, 0.06)), 2)
+                    elif salary >= 4000:
+                        hr_rate = round(max(0, random.gauss(0.12, 0.05)), 2)
+                    else:
+                        hr_rate = round(max(0, random.gauss(0.06, 0.04)), 2)
+                    
+                    if position in ('OF', 'SS', '2B'):
+                        sb_rate = round(max(0, random.gauss(0.10, 0.08)), 2)
+                    else:
+                        sb_rate = round(max(0, random.gauss(0.03, 0.03)), 2)
+                
                 players.append({
                     "id": dk_id if dk_id else str(uuid.uuid4()),
                     "name": name,
@@ -966,6 +1014,9 @@ async def upload_dk_csv(file: UploadFile = File(...)):
                     "leverage": round(leverage, 3),
                     "value": round(value, 2),
                     "stdev": round(stdev, 2),
+                    "hr_rate": hr_rate,
+                    "sb_rate": sb_rate,
+                    "k_rate": k_rate,
                     "batting_order": None,
                     "opponent": opponent,
                     "game_info": game_info,

@@ -96,7 +96,7 @@ export default function PlayerPool({
 
       {/* Table with horizontal scroll on mobile */}
       <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-260px)] sm:max-h-[calc(100vh-320px)] min-h-[300px] sm:min-h-[400px]">
-        <Table className="min-w-[640px]">
+        <Table className="min-w-[720px]">
           <TableHeader>
             <TableRow className="bg-zinc-950 border-b border-zinc-800 hover:bg-zinc-950">
               <TableHead className="w-8 text-center text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono sticky left-0 bg-zinc-950 z-10"></TableHead>
@@ -113,6 +113,15 @@ export default function PlayerPool({
               </TableHead>
               <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("ownership")}>
                 <span className="flex items-center justify-end">Own%<SortIcon field="ownership" /></span>
+              </TableHead>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("hr_rate")}>
+                <span className="flex items-center justify-end">HR<SortIcon field="hr_rate" /></span>
+              </TableHead>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("sb_rate")}>
+                <span className="flex items-center justify-end">SB<SortIcon field="sb_rate" /></span>
+              </TableHead>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("k_rate")}>
+                <span className="flex items-center justify-end">K<SortIcon field="k_rate" /></span>
               </TableHead>
               <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right hidden sm:table-cell" onClick={() => handleSort("leverage")}>
                 <span className="flex items-center justify-end">Lev<SortIcon field="leverage" /></span>
@@ -187,6 +196,33 @@ export default function PlayerPool({
                     <span className={player.ownership > 25 ? "text-amber-400" : player.ownership > 15 ? "text-zinc-300" : "text-zinc-500"}>
                       {player.ownership}%
                     </span>
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs sm:text-sm">
+                    {player.position !== "P" ? (
+                      <span className={player.hr_rate >= 0.15 ? "text-rose-400 font-semibold" : player.hr_rate >= 0.10 ? "text-zinc-300" : "text-zinc-600"}>
+                        {player.hr_rate > 0 ? player.hr_rate.toFixed(2) : "-"}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-700">-</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs sm:text-sm">
+                    {player.position !== "P" ? (
+                      <span className={player.sb_rate >= 0.15 ? "text-cyan-400 font-semibold" : player.sb_rate >= 0.08 ? "text-zinc-300" : "text-zinc-600"}>
+                        {player.sb_rate > 0 ? player.sb_rate.toFixed(2) : "-"}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-700">-</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs sm:text-sm">
+                    {player.position === "P" ? (
+                      <span className={player.k_rate >= 9 ? "text-violet-400 font-semibold" : player.k_rate >= 7 ? "text-zinc-300" : "text-zinc-600"}>
+                        {player.k_rate > 0 ? player.k_rate.toFixed(1) : "-"}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-700">-</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs sm:text-sm hidden sm:table-cell">
                     <span className={player.leverage > 1.5 ? "text-[#53d337]" : player.leverage > 1 ? "text-zinc-300" : "text-zinc-500"}>
