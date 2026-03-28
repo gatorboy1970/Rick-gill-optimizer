@@ -52,49 +52,49 @@ export default function SingleEntryLineup({ lineup }) {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="space-y-3 animate-fade-in" data-testid="single-entry-lineup">
+      <div className="space-y-2 sm:space-y-3 animate-fade-in" data-testid="single-entry-lineup">
         {/* Header */}
-        <div className="dfs-card p-4 dfs-glow">
+        <div className="dfs-card p-3 sm:p-4 dfs-glow">
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-sm bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-                <CircleDot className="w-4 h-4 text-amber-500" />
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-sm bg-amber-500/10 border border-amber-500/30 flex items-center justify-center flex-shrink-0">
+                <CircleDot className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500" />
               </div>
-              <div>
-                <h3 className="font-heading text-base font-black uppercase text-white tracking-tight">
+              <div className="min-w-0">
+                <h3 className="font-heading text-sm sm:text-base font-black uppercase text-white tracking-tight">
                   Your Best Lineup
                 </h3>
-                <p className="text-[10px] font-mono text-zinc-500">
-                  Single-entry GPP &middot; Optimized for tournament ceiling + leverage
+                <p className="text-[9px] sm:text-[10px] font-mono text-zinc-500 truncate">
+                  SE GPP &middot; Ceiling + leverage optimized
                 </p>
               </div>
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex gap-1 sm:gap-1.5 flex-shrink-0">
               <Button
                 data-testid="se-copy-btn"
                 variant="outline"
                 size="sm"
                 onClick={copyToClipboard}
-                className="rounded-sm border-zinc-700 text-zinc-300 hover:bg-zinc-800 text-xs h-7"
+                className="rounded-sm border-zinc-700 text-zinc-300 hover:bg-zinc-800 text-xs h-7 px-2"
               >
-                <Copy className="w-3 h-3 mr-1" />
-                Copy
+                <Copy className="w-3 h-3" />
+                <span className="hidden sm:inline ml-1">Copy</span>
               </Button>
               <Button
                 data-testid="se-export-btn"
                 variant="outline"
                 size="sm"
                 onClick={exportCSV}
-                className="rounded-sm border-zinc-700 text-zinc-300 hover:bg-zinc-800 text-xs h-7"
+                className="rounded-sm border-zinc-700 text-zinc-300 hover:bg-zinc-800 text-xs h-7 px-2"
               >
-                <Download className="w-3 h-3 mr-1" />
-                CSV
+                <Download className="w-3 h-3" />
+                <span className="hidden sm:inline ml-1">CSV</span>
               </Button>
             </div>
           </div>
 
           {/* Key Stats Row */}
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
             <StatBox label="Projection" value={lineup.projected_points} suffix="pts" />
             <StatBox label="Ceiling" value={lineup.ceiling_points} suffix="pts" color="green" />
             <StatBox label="Salary" value={`$${lineup.total_salary.toLocaleString()}`} />
@@ -103,12 +103,12 @@ export default function SingleEntryLineup({ lineup }) {
         </div>
 
         {/* Simulation Results */}
-        <div className="dfs-card p-3">
+        <div className="dfs-card p-2 sm:p-3">
           <h4 className="text-[10px] font-mono uppercase tracking-[0.1em] text-zinc-500 mb-2 flex items-center gap-1">
             <BarChart3 className="w-3 h-3" />
-            Monte Carlo Simulation (10K runs)
+            Monte Carlo (10K runs)
           </h4>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2">
             <SimBox label="Win%" value={`${sim.win_pct || 0}%`} highlight={sim.win_pct > 0} />
             <SimBox label="Top 10%" value={`${sim.top10_pct || 0}%`} highlight={sim.top10_pct > 5} />
             <SimBox label="Cash%" value={`${sim.cash_pct || 0}%`} highlight={sim.cash_pct > 50} />
@@ -181,12 +181,12 @@ export default function SingleEntryLineup({ lineup }) {
         </div>
 
         {/* Ownership Profile */}
-        <div className="dfs-card p-3">
+        <div className="dfs-card p-2 sm:p-3">
           <h4 className="text-[10px] font-mono uppercase tracking-[0.1em] text-zinc-500 mb-2 flex items-center gap-1">
             <Users className="w-3 h-3" />
             Ownership Profile
           </h4>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             <OwnBucket label="Chalk (>20%)" count={chalkPlayers.length} players={chalkPlayers} color="amber" />
             <OwnBucket label="Mid (10-20%)" count={midPlayers.length} players={midPlayers} color="zinc" />
             <OwnBucket label="Contrarian (<10%)" count={contrarianPlayers.length} players={contrarianPlayers} color="green" />
@@ -194,7 +194,7 @@ export default function SingleEntryLineup({ lineup }) {
         </div>
 
         {/* Full Lineup Table */}
-        <div className="dfs-card">
+        <div className="dfs-card overflow-hidden">
           <div className="p-2 border-b border-zinc-800">
             <h4 className="text-[10px] font-mono uppercase tracking-[0.1em] text-zinc-500">Full Lineup</h4>
           </div>
@@ -202,34 +202,38 @@ export default function SingleEntryLineup({ lineup }) {
           {/* Pitchers */}
           {pitchers.length > 0 && (
             <div className="border-b border-zinc-800/50">
-              <div className="px-3 py-1 bg-amber-500/5">
+              <div className="px-2 sm:px-3 py-1 bg-amber-500/5">
                 <span className="text-[10px] font-mono text-amber-400 uppercase">Pitchers</span>
               </div>
-              <Table>
-                <TableBody>
-                  {pitchers.map((p) => (
-                    <PlayerRow key={p.id} player={p} />
-                  ))}
-                </TableBody>
-              </Table>
+              <div className="overflow-x-auto">
+                <Table className="min-w-[480px]">
+                  <TableBody>
+                    {pitchers.map((p) => (
+                      <PlayerRow key={p.id} player={p} />
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
           )}
 
           {/* Hitters by stack */}
           {sortedTeams.map(([team, teamPlayers]) => (
             <div key={team} className="border-b border-zinc-800/50 last:border-b-0">
-              <div className={`px-3 py-1 ${teamPlayers.length >= 3 ? "bg-[#53d337]/5" : "bg-zinc-900/50"}`}>
+              <div className={`px-2 sm:px-3 py-1 ${teamPlayers.length >= 3 ? "bg-[#53d337]/5" : "bg-zinc-900/50"}`}>
                 <span className={`text-[10px] font-mono uppercase ${teamPlayers.length >= 3 ? "text-[#53d337]" : "text-zinc-500"}`}>
                   {team} {teamPlayers.length >= 2 ? `(${teamPlayers.length}-man stack)` : "(one-off)"}
                 </span>
               </div>
-              <Table>
-                <TableBody>
-                  {teamPlayers.map((p) => (
-                    <PlayerRow key={p.id} player={p} />
-                  ))}
-                </TableBody>
-              </Table>
+              <div className="overflow-x-auto">
+                <Table className="min-w-[480px]">
+                  <TableBody>
+                    {teamPlayers.map((p) => (
+                      <PlayerRow key={p.id} player={p} />
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
           ))}
         </div>

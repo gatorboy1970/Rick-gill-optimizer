@@ -59,7 +59,7 @@ export default function GeneratedLineups({ lineups }) {
         </Button>
       </div>
 
-      <ScrollArea className="h-[calc(100vh-320px)] min-h-[400px]">
+      <ScrollArea className="h-[calc(100vh-260px)] sm:h-[calc(100vh-320px)] min-h-[300px] sm:min-h-[400px]">
         <div className="space-y-1.5">
           {lineups.map((lineup, idx) => {
             const sim = lineup.simulation || {};
@@ -72,26 +72,26 @@ export default function GeneratedLineups({ lineups }) {
                 <CollapsibleTrigger asChild>
                   <div
                     data-testid={`lineup-card-${idx}`}
-                    className="dfs-card p-3 cursor-pointer hover:bg-zinc-800/50 transition-colors duration-150"
+                    className="dfs-card p-2 sm:p-3 cursor-pointer hover:bg-zinc-800/50 transition-colors duration-150"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <span className="text-xs font-mono text-zinc-500 w-6">#{idx + 1}</span>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-sm text-white font-semibold">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <span className="text-xs font-mono text-zinc-500 w-5 sm:w-6 flex-shrink-0">#{idx + 1}</span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                            <span className="font-mono text-xs sm:text-sm text-white font-semibold">
                               {lineup.projected_points} pts
                             </span>
-                            <span className="text-xs font-mono text-[#53d337]">
+                            <span className="text-[10px] sm:text-xs font-mono text-[#53d337]">
                               ceil: {lineup.ceiling_points}
                             </span>
                           </div>
-                          <span className="text-xs font-mono text-zinc-500">
+                          <span className="text-[10px] sm:text-xs font-mono text-zinc-500 block truncate">
                             ${lineup.total_salary.toLocaleString()} &middot; {lineup.stack_info}
                           </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
                         <div className="text-right hidden sm:block">
                           <div className="text-xs font-mono text-zinc-400">
                             Own: {lineup.ownership_sum}%
@@ -118,7 +118,7 @@ export default function GeneratedLineups({ lineups }) {
                 <CollapsibleContent>
                   <div className="dfs-card mt-0.5 border-t-0">
                     {/* Simulation Stats */}
-                    <div className="grid grid-cols-4 gap-2 p-3 border-b border-zinc-800">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 p-2 sm:p-3 border-b border-zinc-800">
                       <SimStat label="Win%" value={`${sim.win_pct || 0}%`} positive={sim.win_pct > 0} />
                       <SimStat label="Top 10%" value={`${sim.top10_pct || 0}%`} positive={sim.top10_pct > 5} />
                       <SimStat label="Cash%" value={`${sim.cash_pct || 0}%`} positive={sim.cash_pct > 50} />
@@ -126,7 +126,8 @@ export default function GeneratedLineups({ lineups }) {
                     </div>
 
                     {/* Player Table */}
-                    <Table>
+                    <div className="overflow-x-auto">
+                    <Table className="min-w-[480px]">
                       <TableHeader>
                         <TableRow className="bg-zinc-950 border-b border-zinc-800 hover:bg-zinc-950">
                           <TableHead className="text-[10px] uppercase text-zinc-500 font-mono">Pos</TableHead>
@@ -161,6 +162,7 @@ export default function GeneratedLineups({ lineups }) {
                         ))}
                       </TableBody>
                     </Table>
+                    </div>
                   </div>
                 </CollapsibleContent>
               </Collapsible>

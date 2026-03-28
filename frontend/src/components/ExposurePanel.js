@@ -33,8 +33,9 @@ export default function ExposurePanel({ exposure, totalLineups }) {
         </Badge>
       </div>
 
-      <ScrollArea className="h-[calc(100vh-320px)] min-h-[400px]">
-        <Table>
+      <ScrollArea className="h-[calc(100vh-260px)] sm:h-[calc(100vh-320px)] min-h-[300px] sm:min-h-[400px]">
+        <div className="overflow-x-auto">
+        <Table className="min-w-[480px]">
           <TableHeader>
             <TableRow className="bg-zinc-950 border-b border-zinc-800 hover:bg-zinc-950">
               <TableHead className="text-[10px] uppercase text-zinc-500 font-mono">Player</TableHead>
@@ -92,6 +93,7 @@ export default function ExposurePanel({ exposure, totalLineups }) {
             ))}
           </TableBody>
         </Table>
+        </div>
       </ScrollArea>
     </div>
   );

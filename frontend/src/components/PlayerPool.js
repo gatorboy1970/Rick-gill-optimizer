@@ -3,20 +3,18 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Lock, Ban, Search, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function PlayerPool({
   players, lockedPlayers, excludedPlayers, onToggleLock, onToggleExclude,
 }) {
   const [search, setSearch] = useState("");
   const [posFilter, setPosFilter] = useState("ALL");
-  const [sortField, setSortField] = useState("projection");
+  const [sortField, setSortField] = useState("salary");
   const [sortDir, setSortDir] = useState("desc");
 
   const positions = useMemo(() => {
@@ -53,21 +51,21 @@ export default function PlayerPool({
   };
 
   const SortIcon = ({ field }) => {
-    if (sortField !== field) return <ArrowUpDown className="w-3 h-3 ml-1 opacity-30" />;
+    if (sortField !== field) return <ArrowUpDown className="w-3 h-3 ml-0.5 opacity-30" />;
     return sortDir === "desc"
-      ? <ChevronDown className="w-3 h-3 ml-1 text-[#53d337]" />
-      : <ChevronUp className="w-3 h-3 ml-1 text-[#53d337]" />;
+      ? <ChevronDown className="w-3 h-3 ml-0.5 text-[#53d337]" />
+      : <ChevronUp className="w-3 h-3 ml-0.5 text-[#53d337]" />;
   };
 
   return (
     <div className="dfs-card" data-testid="player-pool">
       {/* Filters */}
-      <div className="p-3 border-b border-zinc-800 flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="p-2 sm:p-3 border-b border-zinc-800 flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[140px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <Input
             data-testid="player-search"
-            placeholder="Search players or teams..."
+            placeholder="Search..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 h-8 bg-zinc-950 border-zinc-800 text-white rounded-sm text-sm focus:ring-1 focus:ring-[#53d337] font-body"
@@ -76,7 +74,7 @@ export default function PlayerPool({
         <Select value={posFilter} onValueChange={setPosFilter}>
           <SelectTrigger
             data-testid="position-filter"
-            className="w-[100px] h-8 bg-zinc-950 border-zinc-800 text-white rounded-sm text-sm"
+            className="w-[80px] sm:w-[100px] h-8 bg-zinc-950 border-zinc-800 text-white rounded-sm text-sm"
           >
             <SelectValue />
           </SelectTrigger>
@@ -90,39 +88,39 @@ export default function PlayerPool({
         </Select>
         <Badge
           variant="outline"
-          className="text-xs font-mono border-zinc-700 text-zinc-400 rounded-sm"
+          className="text-[10px] sm:text-xs font-mono border-zinc-700 text-zinc-400 rounded-sm"
         >
-          {filteredPlayers.length} players
+          {filteredPlayers.length}
         </Badge>
       </div>
 
-      {/* Table */}
-      <ScrollArea className="h-[calc(100vh-320px)] min-h-[400px]">
-        <Table>
+      {/* Table with horizontal scroll on mobile */}
+      <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-260px)] sm:max-h-[calc(100vh-320px)] min-h-[300px] sm:min-h-[400px]">
+        <Table className="min-w-[640px]">
           <TableHeader>
             <TableRow className="bg-zinc-950 border-b border-zinc-800 hover:bg-zinc-950">
-              <TableHead className="w-8 text-center text-xs uppercase tracking-wider text-zinc-500 font-mono"></TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-zinc-500 font-mono">Player</TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-zinc-500 font-mono text-center">Pos</TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("salary")}>
-                <span className="flex items-center justify-end">Salary<SortIcon field="salary" /></span>
+              <TableHead className="w-8 text-center text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono sticky left-0 bg-zinc-950 z-10"></TableHead>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono sticky left-8 bg-zinc-950 z-10 min-w-[120px]">Player</TableHead>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono text-center w-10">Pos</TableHead>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("salary")}>
+                <span className="flex items-center justify-end">Sal<SortIcon field="salary" /></span>
               </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("projection")}>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("projection")}>
                 <span className="flex items-center justify-end">Proj<SortIcon field="projection" /></span>
               </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("ceiling")}>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("ceiling")}>
                 <span className="flex items-center justify-end">Ceil<SortIcon field="ceiling" /></span>
               </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("ownership")}>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("ownership")}>
                 <span className="flex items-center justify-end">Own%<SortIcon field="ownership" /></span>
               </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("leverage")}>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right hidden sm:table-cell" onClick={() => handleSort("leverage")}>
                 <span className="flex items-center justify-end">Lev<SortIcon field="leverage" /></span>
               </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right" onClick={() => handleSort("value")}>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono cursor-pointer text-right hidden sm:table-cell" onClick={() => handleSort("value")}>
                 <span className="flex items-center justify-end">Val<SortIcon field="value" /></span>
               </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-zinc-500 font-mono text-center">Opp</TableHead>
+              <TableHead className="text-[10px] sm:text-xs uppercase tracking-wider text-zinc-500 font-mono text-center hidden md:table-cell">Opp</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -142,7 +140,7 @@ export default function PlayerPool({
                       : "hover:bg-zinc-800/50"
                   }`}
                 >
-                  <TableCell className="w-8 p-1">
+                  <TableCell className="w-8 p-0.5 sm:p-1 sticky left-0 bg-inherit z-10">
                     <div className="flex gap-0.5">
                       <button
                         data-testid={`lock-${player.id}`}
@@ -151,7 +149,7 @@ export default function PlayerPool({
                           isLocked ? "text-[#53d337] bg-[#53d337]/10" : "text-zinc-600 hover:text-zinc-300"
                         }`}
                       >
-                        <Lock className="w-3.5 h-3.5" />
+                        <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                       </button>
                       <button
                         data-testid={`exclude-${player.id}`}
@@ -160,20 +158,20 @@ export default function PlayerPool({
                           isExcluded ? "text-red-400 bg-red-400/10" : "text-zinc-600 hover:text-zinc-300"
                         }`}
                       >
-                        <Ban className="w-3.5 h-3.5" />
+                        <Ban className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                       </button>
                     </div>
                   </TableCell>
-                  <TableCell className="py-2">
-                    <div>
-                      <span className="text-sm font-body font-semibold text-white">{player.name}</span>
-                      <span className="text-xs text-zinc-500 ml-2 font-mono">{player.team}</span>
+                  <TableCell className="py-1.5 sm:py-2 sticky left-8 bg-inherit z-10">
+                    <div className="min-w-0">
+                      <span className="text-xs sm:text-sm font-body font-semibold text-white block truncate max-w-[120px] sm:max-w-none">{player.name}</span>
+                      <span className="text-[10px] sm:text-xs text-zinc-500 font-mono">{player.team}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell className="text-center py-1.5">
                     <Badge
                       variant="outline"
-                      className={`text-xs font-mono rounded-sm px-1.5 py-0 ${
+                      className={`text-[10px] font-mono rounded-sm px-1 py-0 ${
                         player.position === "P"
                           ? "text-amber-400 border-amber-400/30 bg-amber-400/5"
                           : "text-sky-400 border-sky-400/30 bg-sky-400/5"
@@ -182,27 +180,27 @@ export default function PlayerPool({
                       {player.position}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm text-zinc-300">${player.salary.toLocaleString()}</TableCell>
-                  <TableCell className="text-right font-mono text-sm text-white font-semibold">{player.projection}</TableCell>
-                  <TableCell className="text-right font-mono text-sm text-[#53d337]">{player.ceiling}</TableCell>
-                  <TableCell className="text-right font-mono text-sm">
+                  <TableCell className="text-right font-mono text-xs sm:text-sm text-zinc-300">${(player.salary / 1000).toFixed(1)}k</TableCell>
+                  <TableCell className="text-right font-mono text-xs sm:text-sm text-white font-semibold">{player.projection}</TableCell>
+                  <TableCell className="text-right font-mono text-xs sm:text-sm text-[#53d337]">{player.ceiling}</TableCell>
+                  <TableCell className="text-right font-mono text-xs sm:text-sm">
                     <span className={player.ownership > 25 ? "text-amber-400" : player.ownership > 15 ? "text-zinc-300" : "text-zinc-500"}>
                       {player.ownership}%
                     </span>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm">
+                  <TableCell className="text-right font-mono text-xs sm:text-sm hidden sm:table-cell">
                     <span className={player.leverage > 1.5 ? "text-[#53d337]" : player.leverage > 1 ? "text-zinc-300" : "text-zinc-500"}>
                       {player.leverage.toFixed(2)}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right font-mono text-sm text-zinc-300">{player.value.toFixed(1)}</TableCell>
-                  <TableCell className="text-center text-xs font-mono text-zinc-500">{player.opponent || "-"}</TableCell>
+                  <TableCell className="text-right font-mono text-xs sm:text-sm text-zinc-300 hidden sm:table-cell">{player.value.toFixed(1)}</TableCell>
+                  <TableCell className="text-center text-[10px] sm:text-xs font-mono text-zinc-500 hidden md:table-cell">{player.opponent || "-"}</TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
-      </ScrollArea>
+      </div>
     </div>
   );
 }

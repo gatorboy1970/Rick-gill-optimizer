@@ -81,7 +81,7 @@ export default function CSVUpload({ onUploadSuccess }) {
           Import DK CSV
         </Button>
       </DialogTrigger>
-      <DialogContent className="bg-zinc-900 border-zinc-800 text-white rounded-sm max-w-lg">
+      <DialogContent className="bg-zinc-900 border-zinc-800 text-white rounded-sm max-w-lg mx-2 sm:mx-auto max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading text-lg font-bold tracking-tight uppercase text-white">
             Import DraftKings Player Pool
