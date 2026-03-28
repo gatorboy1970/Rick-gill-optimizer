@@ -58,9 +58,17 @@ Build a baseball DFS optimizer using DraftKings scoring. Make it simple to use a
 - Weather/park factor adjustments
 - Late swap optimization
 
+## Recently Completed (Feb 2026)
+- Generated Top 3 GPP tournament lineups from real DraftKings contest #189244043
+  - Uploaded 607-player contest pool via /api/upload-csv
+  - Optimizer produced 3 correlated 5-man stacks (BAL x2, MIA x1) with Monte Carlo sims
+  - Lineups projected 111-114 pts with 208-212 ceiling
+
 ## Next Tasks
 1. Add bring-back (game stack) correlation
 2. Integrate real-time ownership projections
 3. Add pitcher matchup BvP data
 4. Implement lineup history/save to MongoDB
 5. Add park factors for home/away adjustments
+6. Vegas implied run totals for smarter stack selection
+7. "Sort by Value" quick toggle
