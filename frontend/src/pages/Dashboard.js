@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { fetchPlayers, optimizeLineups, refreshPlayers } from "@/lib/api";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { fetchPlayers, fetchPlayerStatus, optimizeLineups, refreshPlayers } from "@/lib/api";
 import Header from "@/components/Header";
 import PlayerPool from "@/components/PlayerPool";
 import LineupBuilder from "@/components/LineupBuilder";
@@ -27,6 +27,12 @@ export default function Dashboard() {
   const [exposure, setExposure] = useState({});
   const [activeTab, setActiveTab] = useState("pool");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [playerStatus, setPlayerStatus] = useState({});
+  const [statusGames, setStatusGames] = useState([]);
+  const [lastStatusUpdate, setLastStatusUpdate] = useState(null);
+  const [nextRefreshIn, setNextRefreshIn] = useState(300);
+  const refreshIntervalRef = useRef(null);
+  const countdownRef = useRef(null);
   const [settings, setSettings] = useState({
     num_lineups: 20,
     max_exposure: 0.45,
@@ -63,6 +69,40 @@ export default function Dashboard() {
   useEffect(() => {
     loadPlayers();
   }, [loadPlayers]);
+
+  // Fetch live player status
+  const loadPlayerStatus = useCallback(async () => {
+    try {
+      const data = await fetchPlayerStatus();
+      setPlayerStatus(data.players || {});
+      setStatusGames(data.games || []);
+      setLastStatusUpdate(data.last_updated ? new Date(data.last_updated) : new Date());
+      setNextRefreshIn(300);
+    } catch (err) {
+      console.error("Failed to load player status:", err);
+    }
+  }, []);
+
+  // Load status on mount
+  useEffect(() => {
+    loadPlayerStatus();
+  }, [loadPlayerStatus]);
+
+  // Auto-refresh every 5 minutes
+  useEffect(() => {
+    refreshIntervalRef.current = setInterval(() => {
+      loadPlayerStatus();
+    }, 300000);
+    return () => clearInterval(refreshIntervalRef.current);
+  }, [loadPlayerStatus]);
+
+  // Countdown timer
+  useEffect(() => {
+    countdownRef.current = setInterval(() => {
+      setNextRefreshIn((prev) => (prev <= 1 ? 300 : prev - 1));
+    }, 1000);
+    return () => clearInterval(countdownRef.current);
+  }, []);
 
   const handleRefresh = useCallback(async () => {
     setLoading(true);
@@ -198,6 +238,11 @@ export default function Dashboard() {
                     excludedPlayers={excludedPlayers}
                     onToggleLock={toggleLock}
                     onToggleExclude={toggleExclude}
+                    playerStatus={playerStatus}
+                    statusGames={statusGames}
+                    lastStatusUpdate={lastStatusUpdate}
+                    nextRefreshIn={nextRefreshIn}
+                    onRefreshStatus={loadPlayerStatus}
                   />
                 )}
               </TabsContent>

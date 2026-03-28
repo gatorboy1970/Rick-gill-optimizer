@@ -115,6 +115,139 @@ class SimulationResult(BaseModel):
 
 
 # ─── MLB Stats API Helpers ───
+
+def fetch_live_player_status():
+    """
+    Fetch live player status from MLB Stats API:
+    - Game schedule & status (Scheduled, Pre-Game, In Progress, Final, Postponed)
+    - Probable/confirmed starting pitchers
+    - Confirmed lineups with batting order
+    - IL status (15-day, 60-day)
+    Returns a dict keyed by player name (lowercase) with status info.
+    """
+    try:
+        import statsapi
+        today = datetime.now().strftime('%Y-%m-%d')
+        schedule = statsapi.schedule(start_date=today, end_date=today)
+
+        if not schedule:
+            return {"games": [], "players": {}, "last_updated": datetime.now(timezone.utc).isoformat(), "source": "no_games"}
+
+        player_status = {}
+        games_info = []
+
+        # Map team IDs to abbreviations for matching
+        team_id_to_abbr = {}
+        for game in schedule:
+            team_id_to_abbr[game.get('home_id')] = game.get('home_name', '')
+            team_id_to_abbr[game.get('away_id')] = game.get('away_name', '')
+
+        for game in schedule:
+            game_id = game.get('game_id')
+            status = game.get('status', 'Scheduled')
+            home_team = game.get('home_name', '')
+            away_team = game.get('away_name', '')
+            home_id = game.get('home_id')
+            away_id = game.get('away_id')
+
+            game_entry = {
+                "game_id": game_id,
+                "status": status,
+                "home_team": home_team,
+                "away_team": away_team,
+                "home_score": game.get('home_score', 0),
+                "away_score": game.get('away_score', 0),
+                "inning": game.get('current_inning', ''),
+                "inning_state": game.get('inning_state', ''),
+            }
+            games_info.append(game_entry)
+
+            # Probable pitchers from schedule
+            for side, team_name in [('home', home_team), ('away', away_team)]:
+                pp = game.get(f'{side}_probable_pitcher', '')
+                if pp:
+                    key = pp.strip().lower()
+                    player_status[key] = {
+                        "name": pp.strip(),
+                        "status": "CONFIRMED" if status in ("Pre-Game", "In Progress", "Final") else "PROBABLE",
+                        "status_detail": f"Probable SP vs {away_team if side == 'home' else home_team}",
+                        "game_status": status,
+                        "team": team_name,
+                        "is_starter": True,
+                        "batting_order": None,
+                        "injury": None,
+                    }
+
+            # Get confirmed lineups from game data
+            try:
+                game_data = statsapi.get('game', {'gamePk': game_id})
+                boxscore = game_data.get('liveData', {}).get('boxscore', {}).get('teams', {})
+
+                for side, team_name, team_tid in [('home', home_team, home_id), ('away', away_team, away_id)]:
+                    team_box = boxscore.get(side, {})
+                    batting_order = team_box.get('battingOrder', [])
+                    players_data = team_box.get('players', {})
+
+                    if batting_order:
+                        for idx, pid in enumerate(batting_order):
+                            pdata = players_data.get(f'ID{pid}', {})
+                            person = pdata.get('person', {})
+                            name = person.get('fullName', '')
+                            if name:
+                                key = name.strip().lower()
+                                opp = away_team if side == 'home' else home_team
+                                player_status[key] = {
+                                    "name": name.strip(),
+                                    "status": "IN LINEUP",
+                                    "status_detail": f"Batting #{idx + 1} vs {opp}",
+                                    "game_status": status,
+                                    "team": team_name,
+                                    "is_starter": False,
+                                    "batting_order": idx + 1,
+                                    "injury": None,
+                                }
+            except Exception as ge:
+                logger.warning(f"Error fetching game {game_id} lineup: {ge}")
+
+            # Get IL status from 40-man roster
+            for team_tid in [home_id, away_id]:
+                try:
+                    roster_data = statsapi.get('team_roster', {'teamId': team_tid, 'rosterType': '40Man'})
+                    for p in roster_data.get('roster', []):
+                        roster_status = p.get('status', {}).get('description', '')
+                        if 'injured' in roster_status.lower():
+                            person = p.get('person', {})
+                            name = person.get('fullName', '')
+                            if name:
+                                key = name.strip().lower()
+                                # Only set IL if not already in lineup
+                                if key not in player_status or player_status[key].get('status') not in ('IN LINEUP', 'CONFIRMED'):
+                                    player_status[key] = {
+                                        "name": name.strip(),
+                                        "status": "IL",
+                                        "status_detail": roster_status,
+                                        "game_status": None,
+                                        "team": team_id_to_abbr.get(team_tid, ''),
+                                        "is_starter": False,
+                                        "batting_order": None,
+                                        "injury": roster_status,
+                                    }
+                except Exception as re:
+                    logger.warning(f"Error fetching roster for team {team_tid}: {re}")
+
+        return {
+            "games": games_info,
+            "players": player_status,
+            "last_updated": datetime.now(timezone.utc).isoformat(),
+            "source": "mlb_api",
+            "game_count": len(schedule),
+        }
+
+    except Exception as e:
+        logger.error(f"Error fetching live player status: {e}")
+        return {"games": [], "players": {}, "last_updated": datetime.now(timezone.utc).isoformat(), "source": "error", "error": str(e)}
+
+
 def fetch_mlb_players():
     """Fetch real MLB player data using statsapi"""
     try:
@@ -832,6 +965,49 @@ async def refresh_players():
     except Exception as e:
         logger.error(f"Refresh error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@api_router.get("/player-status")
+async def get_player_status():
+    """
+    Fetch live player status from MLB Stats API.
+    Returns game status, confirmed starters, lineups, and IL data.
+    Cached for 2 minutes in MongoDB to avoid excessive API calls.
+    """
+    try:
+        # Check cache (2 min TTL)
+        cached = await db.player_status_cache.find_one(
+            {"date": datetime.now(timezone.utc).strftime('%Y-%m-%d')},
+            {"_id": 0}
+        )
+        
+        if cached and cached.get('last_updated'):
+            last = datetime.fromisoformat(cached['last_updated'].replace('Z', '+00:00')) if isinstance(cached['last_updated'], str) else cached['last_updated']
+            now = datetime.now(timezone.utc)
+            if hasattr(last, 'tzinfo') and last.tzinfo is None:
+                from datetime import timezone as tz
+                last = last.replace(tzinfo=tz.utc)
+            age_seconds = (now - last).total_seconds()
+            if age_seconds < 120:
+                return cached
+        
+        status_data = fetch_live_player_status()
+        
+        # Cache result
+        await db.player_status_cache.update_one(
+            {"date": datetime.now(timezone.utc).strftime('%Y-%m-%d')},
+            {"$set": {
+                "date": datetime.now(timezone.utc).strftime('%Y-%m-%d'),
+                **status_data,
+            }},
+            upsert=True
+        )
+        
+        return status_data
+    
+    except Exception as e:
+        logger.error(f"Player status error: {e}")
+        return {"games": [], "players": {}, "last_updated": datetime.now(timezone.utc).isoformat(), "source": "error", "error": str(e)}
 
 
 @api_router.post("/upload-csv")

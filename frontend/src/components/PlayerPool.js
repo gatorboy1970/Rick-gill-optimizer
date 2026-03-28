@@ -7,10 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Lock, Ban, Search, ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
+import { Lock, Ban, Search, ArrowUpDown, ChevronUp, ChevronDown, RefreshCw, Radio, Clock } from "lucide-react";
 
 export default function PlayerPool({
   players, lockedPlayers, excludedPlayers, onToggleLock, onToggleExclude,
+  playerStatus = {}, statusGames = [], lastStatusUpdate, nextRefreshIn, onRefreshStatus,
 }) {
   const [search, setSearch] = useState("");
   const [posFilter, setPosFilter] = useState("ALL");
@@ -60,8 +61,87 @@ export default function PlayerPool({
       : <ChevronUp className="w-3 h-3 ml-0.5 text-[#53d337]" />;
   };
 
+  const getPlayerStatus = (playerName) => {
+    if (!playerStatus || !playerName) return null;
+    const key = playerName.trim().toLowerCase();
+    return playerStatus[key] || null;
+  };
+
+  const formatCountdown = (seconds) => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${s.toString().padStart(2, "0")}`;
+  };
+
+  const liveGameCount = statusGames.filter(
+    (g) => g.status === "In Progress" || g.status === "Pre-Game"
+  ).length;
+
   return (
     <div className="dfs-card" data-testid="player-pool">
+      {/* Live Status Bar */}
+      <div className="px-2 sm:px-3 py-1.5 border-b border-zinc-800 flex items-center justify-between bg-zinc-950/60" data-testid="live-status-bar">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div className="flex items-center gap-1.5">
+            <Radio className={`w-3 h-3 ${liveGameCount > 0 ? "text-red-500 animate-pulse" : "text-zinc-600"}`} />
+            <span className="text-[10px] sm:text-xs font-mono text-zinc-400">
+              {statusGames.length > 0 ? (
+                <>
+                  <span className="text-white font-semibold">{statusGames.length}</span> games
+                  {liveGameCount > 0 && (
+                    <span className="text-red-400 ml-1">({liveGameCount} live)</span>
+                  )}
+                </>
+              ) : (
+                "No games today"
+              )}
+            </span>
+          </div>
+          {Object.keys(playerStatus).length > 0 && (
+            <div className="flex items-center gap-1.5">
+              {(() => {
+                const counts = {};
+                Object.values(playerStatus).forEach((p) => {
+                  counts[p.status] = (counts[p.status] || 0) + 1;
+                });
+                return (
+                  <>
+                    {counts["CONFIRMED"] && (
+                      <Badge className="text-[9px] sm:text-[10px] bg-emerald-500/15 text-emerald-400 border-emerald-500/30 px-1 py-0 rounded-sm font-mono">
+                        {counts["CONFIRMED"]} confirmed
+                      </Badge>
+                    )}
+                    {counts["IN LINEUP"] && (
+                      <Badge className="text-[9px] sm:text-[10px] bg-blue-500/15 text-blue-400 border-blue-500/30 px-1 py-0 rounded-sm font-mono">
+                        {counts["IN LINEUP"]} in lineup
+                      </Badge>
+                    )}
+                    {counts["IL"] && (
+                      <Badge className="text-[9px] sm:text-[10px] bg-red-500/15 text-red-400 border-red-500/30 px-1 py-0 rounded-sm font-mono">
+                        {counts["IL"]} IL
+                      </Badge>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 text-[10px] font-mono text-zinc-600">
+            <Clock className="w-3 h-3" />
+            <span data-testid="refresh-countdown">{formatCountdown(nextRefreshIn)}</span>
+          </div>
+          <button
+            onClick={onRefreshStatus}
+            data-testid="refresh-status-btn"
+            className="p-1 rounded-sm text-zinc-500 hover:text-[#53d337] transition-colors"
+            title="Refresh player status now"
+          >
+            <RefreshCw className="w-3 h-3" />
+          </button>
+        </div>
+      </div>
       {/* Filters */}
       <div className="p-2 sm:p-3 border-b border-zinc-800 flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[140px]">
@@ -176,7 +256,34 @@ export default function PlayerPool({
                   </TableCell>
                   <TableCell className="py-1.5 sm:py-2 sticky left-8 bg-inherit z-10">
                     <div className="min-w-0">
-                      <span className="text-xs sm:text-sm font-body font-semibold text-white block truncate max-w-[120px] sm:max-w-none">{player.name}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs sm:text-sm font-body font-semibold text-white block truncate max-w-[100px] sm:max-w-none">{player.name}</span>
+                        {(() => {
+                          const st = getPlayerStatus(player.name);
+                          if (!st) return null;
+                          if (st.status === "CONFIRMED") return (
+                            <Badge data-testid={`status-${player.id}`} className="text-[8px] sm:text-[9px] bg-emerald-500/15 text-emerald-400 border-emerald-500/30 px-1 py-0 rounded-sm font-mono shrink-0" title={st.status_detail}>
+                              STARTER
+                            </Badge>
+                          );
+                          if (st.status === "IN LINEUP") return (
+                            <Badge data-testid={`status-${player.id}`} className="text-[8px] sm:text-[9px] bg-blue-500/15 text-blue-400 border-blue-500/30 px-1 py-0 rounded-sm font-mono shrink-0" title={st.status_detail}>
+                              #{st.batting_order}
+                            </Badge>
+                          );
+                          if (st.status === "PROBABLE") return (
+                            <Badge data-testid={`status-${player.id}`} className="text-[8px] sm:text-[9px] bg-yellow-500/15 text-yellow-400 border-yellow-500/30 px-1 py-0 rounded-sm font-mono shrink-0" title={st.status_detail}>
+                              PROB
+                            </Badge>
+                          );
+                          if (st.status === "IL") return (
+                            <Badge data-testid={`status-${player.id}`} className="text-[8px] sm:text-[9px] bg-red-500/15 text-red-400 border-red-500/30 px-1 py-0 rounded-sm font-mono shrink-0" title={st.status_detail}>
+                              IL
+                            </Badge>
+                          );
+                          return null;
+                        })()}
+                      </div>
                       <span className="text-[10px] sm:text-xs text-zinc-500 font-mono">{player.team}</span>
                     </div>
                   </TableCell>

@@ -11,6 +11,9 @@ const api = axios.create({
 export const fetchPlayers = (useLive = true) =>
   api.get(`/players?use_live=${useLive}`).then((r) => r.data);
 
+export const fetchPlayerStatus = () =>
+  api.get("/player-status").then((r) => r.data);
+
 export const optimizeLineups = (settings) =>
   api.post("/optimize", settings).then((r) => r.data);
 
