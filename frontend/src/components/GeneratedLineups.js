@@ -11,7 +11,7 @@ import {
 import { ChevronDown, Trophy, TrendingUp, Download, Copy } from "lucide-react";
 
 export default function GeneratedLineups({ lineups }) {
-  const [expandedIdx, setExpandedIdx] = useState(null);
+  const [expandedSet, setExpandedSet] = useState(() => new Set(lineups.map((_, i) => i)));
 
   if (!lineups.length) {
     return (
@@ -66,8 +66,12 @@ export default function GeneratedLineups({ lineups }) {
             return (
               <Collapsible
                 key={lineup.id || idx}
-                open={expandedIdx === idx}
-                onOpenChange={(open) => setExpandedIdx(open ? idx : null)}
+                open={expandedSet.has(idx)}
+                onOpenChange={(open) => setExpandedSet(prev => {
+                  const next = new Set(prev);
+                  open ? next.add(idx) : next.delete(idx);
+                  return next;
+                })}
               >
                 <CollapsibleTrigger asChild>
                   <div
@@ -108,7 +112,7 @@ export default function GeneratedLineups({ lineups }) {
                               Win: {sim.win_pct}%
                             </Badge>
                           )}
-                          <ChevronDown className={`w-4 h-4 text-zinc-500 transition-transform duration-200 ${expandedIdx === idx ? "rotate-180" : ""}`} />
+                          <ChevronDown className={`w-4 h-4 text-zinc-500 transition-transform duration-200 ${expandedSet.has(idx) ? "rotate-180" : ""}`} />
                         </div>
                       </div>
                     </div>
