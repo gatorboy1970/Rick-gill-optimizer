@@ -18,7 +18,7 @@ export default function PlayerPool({
   const [sortDir, setSortDir] = useState("desc");
 
   const positions = useMemo(() => {
-    const posSet = new Set(players.map((p) => p.position));
+    const posSet = new Set(players.map((p) => p.display_position || p.position));
     return ["ALL", ...Array.from(posSet).sort()];
   }, [players]);
 
@@ -31,7 +31,10 @@ export default function PlayerPool({
       );
     }
     if (posFilter !== "ALL") {
-      filtered = filtered.filter((p) => p.position === posFilter);
+      filtered = filtered.filter((p) => {
+        const dp = p.display_position || p.position;
+        return dp === posFilter;
+      });
     }
     filtered.sort((a, b) => {
       const aVal = a[sortField] ?? 0;
@@ -178,16 +181,24 @@ export default function PlayerPool({
                     </div>
                   </TableCell>
                   <TableCell className="text-center py-1.5">
-                    <Badge
-                      variant="outline"
-                      className={`text-[10px] font-mono rounded-sm px-1 py-0 ${
-                        player.position === "P"
-                          ? "text-amber-400 border-amber-400/30 bg-amber-400/5"
-                          : "text-sky-400 border-sky-400/30 bg-sky-400/5"
-                      }`}
-                    >
-                      {player.position}
-                    </Badge>
+                    {(() => {
+                      const dp = player.display_position || player.position;
+                      const isPitcher = player.position === "P";
+                      const isSP = dp === "SP";
+                      const isRP = dp === "RP" || dp === "CL";
+                      let colorClass = "text-sky-400 border-sky-400/30 bg-sky-400/5";
+                      if (isSP) colorClass = "text-amber-400 border-amber-400/30 bg-amber-400/5";
+                      else if (isRP) colorClass = "text-orange-400 border-orange-400/30 bg-orange-400/5";
+                      else if (isPitcher) colorClass = "text-amber-400 border-amber-400/30 bg-amber-400/5";
+                      return (
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] font-mono rounded-sm px-1 py-0 ${colorClass}`}
+                        >
+                          {dp}
+                        </Badge>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs sm:text-sm text-zinc-300">${(player.salary / 1000).toFixed(1)}k</TableCell>
                   <TableCell className="text-right font-mono text-xs sm:text-sm text-white font-semibold">{player.projection}</TableCell>

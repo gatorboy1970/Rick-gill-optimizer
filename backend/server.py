@@ -71,6 +71,7 @@ class PlayerProjection(BaseModel):
     hr_rate: float = 0.0
     sb_rate: float = 0.0
     k_rate: float = 0.0
+    display_position: Optional[str] = None
     batting_order: Optional[int] = None
     opponent: Optional[str] = None
     game_info: Optional[str] = None
@@ -239,6 +240,7 @@ def generate_projections(players):
             hr_rate=hr_rate,
             sb_rate=sb_rate,
             k_rate=k_rate,
+            display_position=p.get('display_position', 'SP' if is_pitcher else p['position']),
             batting_order=random.randint(1, 9) if not is_pitcher else None,
             opponent=p.get('opponent', 'TBD'),
             game_info=p.get('game_info', ''),
@@ -633,6 +635,7 @@ def generate_mock_players():
                     "name": pitchers[pitch_idx],
                     "team": team_name,
                     "position": "P",
+                    "display_position": "SP",
                     "opponent": opp_name,
                     "game_info": game_info,
                 })
@@ -856,11 +859,11 @@ async def upload_dk_csv(file: UploadFile = File(...)):
                 col_map['name_id'] = f
             elif fl in ('id', 'player id', 'playerid', 'draftkings id'):
                 col_map['dk_id'] = f
-            elif fl in ('position', 'pos', 'roster position', 'rosterposition'):
-                if 'position' not in col_map:
-                    col_map['position'] = f
             elif fl in ('roster position', 'rosterposition'):
                 col_map['roster_position'] = f
+            elif fl in ('position', 'pos'):
+                if 'position' not in col_map:
+                    col_map['position'] = f
             elif fl in ('salary', 'sal'):
                 col_map['salary'] = f
             elif fl in ('game info', 'gameinfo', 'game', 'matchup'):
@@ -894,12 +897,16 @@ async def upload_dk_csv(file: UploadFile = File(...)):
                 
                 # Get position
                 position = ''
+                raw_position = ''
                 if 'position' in col_map:
-                    position = row.get(col_map['position'], '').strip().upper()
+                    raw_position = row.get(col_map['position'], '').strip().upper()
                 elif 'roster_position' in col_map:
-                    position = row.get(col_map['roster_position'], '').strip().upper()
+                    raw_position = row.get(col_map['roster_position'], '').strip().upper()
                 
-                # Map SP/RP to P for DK optimizer
+                display_position = raw_position
+                
+                # Map to DK optimizer positions
+                position = raw_position
                 if position in ('SP', 'RP', 'CL'):
                     position = 'P'
                 elif position in ('LF', 'CF', 'RF', 'DH', 'UTIL'):
@@ -1006,6 +1013,7 @@ async def upload_dk_csv(file: UploadFile = File(...)):
                     "name": name,
                     "team": team,
                     "position": position,
+                    "display_position": display_position,
                     "salary": salary,
                     "projection": round(fppg, 2),
                     "ceiling": round(ceiling, 2),
