@@ -63,12 +63,16 @@ Build a baseball DFS optimizer using DraftKings scoring. Make it simple to use a
   - Uploaded 607-player contest pool via /api/upload-csv
   - Optimizer produced 3 correlated 5-man stacks (BAL x2, MIA x1) with Monte Carlo sims
   - Lineups projected 111-114 pts with 208-212 ceiling
+- Implemented specific position display (SP, RP, CF, LF, 1B, 2B, etc.) in UI alongside DK roster slot mapping
+  - `display_position` field preserves original DK positions, internal optimizer uses standard slots
+  - Color-coded position badges in Player Pool and Generated Lineups
+- Re-imported live DraftKings contest data (80 players) - verified SP/RP/position badges display correctly
 
 ## Next Tasks
-1. Add bring-back (game stack) correlation
-2. Integrate real-time ownership projections
-3. Add pitcher matchup BvP data
-4. Implement lineup history/save to MongoDB
-5. Add park factors for home/away adjustments
-6. Vegas implied run totals for smarter stack selection
-7. "Sort by Value" quick toggle
+1. BvP (batter vs pitcher) matchup data (P1)
+2. Vegas implied run totals for smarter stack selection (P1)
+3. Add bring-back (game stack) correlation
+4. Integrate real-time ownership projections
+5. Implement lineup history/save to MongoDB
+6. Add park factors for home/away adjustments
+7. "Sort by Value" quick toggle (P2)
