@@ -67,6 +67,13 @@ Build a baseball DFS optimizer using DraftKings scoring. Make it simple to use a
   - `display_position` field preserves original DK positions, internal optimizer uses standard slots
   - Color-coded position badges in Player Pool and Generated Lineups
 - Re-imported live DraftKings contest data (80 players) - verified SP/RP/position badges display correctly
+- **Live Player Status from MLB Stats API** (auto-refresh every 5 min)
+  - Backend `GET /api/player-status` fetches schedule, probable pitchers, confirmed lineups w/ batting order, IL status
+  - 2-min cache in MongoDB to avoid excessive API calls
+  - Status bar at top of Player Pool: game count, live games, confirmed/in-lineup/IL breakdown
+  - Per-player badges: STARTER (green), #N batting order (blue), PROB (yellow), IL (red)
+  - Countdown timer with manual refresh button
+  - Tested: 15 games, 214 players with status, 4 confirmed, 27 in lineup, 166 IL
 
 ## Next Tasks
 1. BvP (batter vs pitcher) matchup data (P1)
